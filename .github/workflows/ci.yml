@@ -31,7 +31,7 @@ jobs:
 
       - name: "Cache dependencies"
         id: cache-dependencies
-        uses: actions/cache@v4.2.0
+        uses: actions/cache@v6.1.0
         with:
           path: ${{env.pythonLocation}}
           key: ${{ runner.os }}-pip-dependencies-${{ hashFiles('requirements_test.txt') }}_${{env.CACHE_VERSION}}
@@ -63,7 +63,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Restore Python
-        uses: actions/cache/restore@v4.2.0
+        uses: actions/cache/restore@v6.1.0
         with:
           path: ${{needs.base.outputs.PY_PATH}}
           fail-on-cache-miss: true
@@ -81,7 +81,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Restore Python
-        uses: actions/cache/restore@v4.2.0
+        uses: actions/cache/restore@v6.1.0
         with:
           path: ${{needs.base.outputs.PY_PATH}}
           fail-on-cache-miss: true
@@ -99,7 +99,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Restore Python
-        uses: actions/cache/restore@v4.2.0
+        uses: actions/cache/restore@v6.1.0
         with:
           path: ${{needs.base.outputs.PY_PATH}}
           fail-on-cache-miss: true
