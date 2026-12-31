@@ -7,4 +7,4 @@ pytest-cov
 pyserial
 serialx
 PyCryptodome
-bleak-retry-connector>=3.6.0
+bleak-retry-connector>=4.7.1
