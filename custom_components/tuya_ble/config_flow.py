@@ -3,6 +3,7 @@
 from __future__ import annotations
 from typing import Any
 import json
+import logging
 from bleak.exc import BleakError
 import voluptuous as vol
 from homeassistant.config_entries import (
@@ -49,6 +50,13 @@ from .local_manager import local_options
 from .schema import parse_schema
 from .tuya_ble.security import TuyaBLESecurityMaterial
 
+_LOGGER = logging.getLogger(__name__)
+
+_TUYA_SERVICE_UUIDS = (
+    "0000a201-0000-1000-8000-00805f9b34fb",
+    "0000fd50-0000-1000-8000-00805f9b34fb",
+)
+
 
 def _has_tuya_service_data(discovery: BluetoothServiceInfoBleak) -> bool:
     """Return whether this is an unbound device supported by local setup.
@@ -63,9 +71,42 @@ def _has_tuya_service_data(discovery: BluetoothServiceInfoBleak) -> bool:
     This deliberately does not use a product allowlist: an unknown product
     with a valid unbound local-pairing identity is still discovered.
     """
-    identity = decode_identity(
-        discovery.manufacturer_data or {}, discovery.service_data or {}
-    )
+    mfr = discovery.manufacturer_data or {}
+    svc = discovery.service_data or {}
+    identity = decode_identity(mfr, svc)
+    if any(uuid in svc for uuid in _TUYA_SERVICE_UUIDS):
+        svc_hex = {
+            uuid: svc[uuid].hex() for uuid in _TUYA_SERVICE_UUIDS if uuid in svc
+        }
+        mfr_hex = mfr[2000].hex() if 2000 in mfr else None
+        if identity is None:
+            _LOGGER.debug(
+                "Tuya BLE adv %s (rssi=%s) rejected: incomplete/undecodable identity (svc=%s, mfr_07d0=%s)",
+                discovery.address,
+                discovery.rssi,
+                svc_hex,
+                mfr_hex,
+            )
+        elif identity["bound"] or identity["protocol_major"] != 3:
+            _LOGGER.debug(
+                "Tuya BLE adv %s (rssi=%s) rejected: product_id=%s bound=%s protocol_major=%s (svc=%s, mfr_07d0=%s)",
+                discovery.address,
+                discovery.rssi,
+                identity["product_id"],
+                identity["bound"],
+                identity["protocol_major"],
+                svc_hex,
+                mfr_hex,
+            )
+        else:
+            _LOGGER.debug(
+                "Tuya BLE adv %s (rssi=%s) accepted: product_id=%s bound=%s protocol_major=%s",
+                discovery.address,
+                discovery.rssi,
+                identity["product_id"],
+                identity["bound"],
+                identity["protocol_major"],
+            )
     return (
         identity is not None
         and not identity["bound"]
